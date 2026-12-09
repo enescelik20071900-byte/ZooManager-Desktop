@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="ZooManagementApp.csproj" Id="f2f2ede8-d3f3-4d47-97de-0812a8f9d5fd">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+</Solution>
