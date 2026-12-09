@@ -6,8 +6,16 @@ Modern **Flat UI** tasarımına ve **katmanlı mimariye** sahip, **C# Windows Fo
 
 ## 📸 Uygulama Ekran Görüntüleri
 
+**1. Genel Bakış ve Canlı İstatistikler**
+
 <img width="1917" height="1013" alt="image" src="https://github.com/user-attachments/assets/cea3a739-7906-4e35-abc2-391d55be9785" />
+
+**2. Hayvan Yönetimi**
+
 <img width="1917" height="1015" alt="image" src="https://github.com/user-attachments/assets/4fe39481-0710-4c1f-bb45-ef543b79896c" />
+
+**3. Gösteri Planlama (M:N İlişkiler)**
+
 <img width="1916" height="1016" alt="image" src="https://github.com/user-attachments/assets/25addb5e-0822-404d-9ca5-6351a3d55c75" />
 
 ## 🚀 Öne Çıkan Özellikler
