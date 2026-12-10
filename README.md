@@ -44,23 +44,25 @@ Modern **Flat UI** tasarımına ve **katmanlı mimariye** sahip, **C# Windows Fo
     ZooManagementApp/
     ├── DataAccess/
     │   ├── DatabaseHelper.cs    # Parametreli OleDb bağlantı ve sorgu yönetimi
+    │   ├── SecurityHelper.cs    # SHA-256 parola hashleme ve rol tabanlı oturum yönetimi
+    │   ├── PdfTicketPrinter.cs  # QR kodlu resmi PDF bilet üretimi ve satış loglama
     │   └── CsvExporter.cs       # DataGridView -> UTF-8 BOM CSV dışa aktarma
     ├── Models/
     │   ├── Hayvan.cs            # Hayvan varlık sınıfı
     │   └── Egitmen.cs           # Eğitmen varlık sınıfı
     ├── UserControls/
-    │   ├── UcDashboard.cs       # Ana sayfa canlı özet ve istatistik kartları
+    │   ├── UcDashboard.cs       # Ana sayfa GDI+ Donut/Bar grafikleri ve özet kartları
     │   ├── UcHayvanlar.cs       # Hayvan CRUD ve canlı filtreleme modülü
     │   ├── UcEgitmenler.cs      # Eğitmen CRUD ve çok değerli telefon yönetimi
-    │   ├── UcGosteriler.cs      # Gösteri, fiyat, tarih ve saat yönetimi
+    │   ├── UcGosteriler.cs      # Gösteri, fiyat, PDF bilet kesimi ve ciro raporu
     │   ├── UcAlanlar.cs         # Gösteri alanları ve kapasite yönetimi
     │   └── UcPlanlama.cs        # M:N ilişkisel eşleştirme modülü
+    ├── FrmLogin.cs              # Rol tabanlı kullanıcı giriş ekranı
     ├── Form1.cs                 # Modern kenar çubuğu (Sidebar) ana kabuğu
     └── Program.cs               # Uygulama giriş noktası
 
 ---
-
-## 🗄️ Veritabanı Yapısı (8 İlişkisel Tablo)
+## 🗄️ Veritabanı Yapısı (10 İlişkisel Tablo)
 
 | Tablo Adı | Türü | Açıklama |
 | :--- | :--- | :--- |
@@ -72,18 +74,35 @@ Modern **Flat UI** tasarımına ve **katmanlı mimariye** sahip, **C# Windows Fo
 | `HAYVAN_GOSTERI` | M:N Ara Tablo | Gösterilerde yer alan hayvan eşleşmeleri |
 | `EGITMEN_GOSTERI` | M:N Ara Tablo | Gösterileri yöneten eğitmen eşleşmeleri |
 | `GOSTERI_ALAN` | M:N Ara Tablo | Gösterilerin düzenlendiği alan eşleşmeleri |
+| `KULLANICILAR` | Güvenlik & Yetki | Kullanıcı adı, SHA-256 parola özeti ve rol (`Admin` / `Personel`) bilgileri |
+| `BILET_SATIS_LOG` | Denetim Kaydı | Kesilen PDF biletlerin numarası, tutarı, kesen personel ve zaman damgası |
 
 ---
 
 ## 🛠️ Kullanılan Teknolojiler
 
-* **Dil & Framework:** C# / Windows Forms (`.NET`)
-* **Veritabanı:** Microsoft Access (`.accdb` — `System.Data.OleDb`)
-* **Geliştirme Ortamı:** Visual Studio 2026
+- **Dil & Framework:** C# / Windows Forms (`.NET`)
+- **Veritabanı:** Microsoft Access (`.accdb` — `System.Data.OleDb`)
+- **Grafik & Çıktı:** GDI+ (`System.Drawing`) & `System.Drawing.Printing` (Native PDF)
+- **Güvenlik:** `System.Security.Cryptography` (`SHA-256`)
+- **Geliştirme Ortamı:** Visual Studio 2026
 
 ---
 
 ## ⚙️ Kurulum ve Çalıştırma
+
+1. Depoyu bilgisayarınıza klonlayın:
+   `git clone https://github.com/enescelik20071900-byte/ZooManager-Desktop.git`
+2. `ZooManagementApp.slnx` dosyasını Visual Studio ile açın.
+3. `ZooManagementSystem.accdb` veritabanı dosyasının proje çıktı dizininde (`bin\x64\Debug\`) bulunduğundan emin olun.
+4. Platform hedefini **x64** (veya sisteminizdeki Microsoft Access Database Engine sürümüne göre **x86**) seçip `F5` ile başlatın.
+5. **Demo Giriş Hesapları:**
+   - **Yönetici (Tam Erişim):** `admin` / `1234`
+   - **Gişe Personeli (Kısıtlı Erişim):** `personel` / `1234`
+
+---
+
+
 
 1. Depoyu bilgisayarınıza klonlayın:
    `git clone https://github.com/enescelik20071900-byte/ZooManager-Desktop.git`
