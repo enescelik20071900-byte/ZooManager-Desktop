@@ -101,11 +101,3 @@ Modern **Flat UI** tasarımına ve **katmanlı mimariye** sahip, **C# Windows Fo
    - **Gişe Personeli (Kısıtlı Erişim):** `personel` / `1234`
 
 ---
-
-
-
-1. Depoyu bilgisayarınıza klonlayın:
-   `git clone https://github.com/enescelik20071900-byte/ZooManager-Desktop.git`
-2. `ZooManagementApp.slnx` dosyasını Visual Studio ile açın.
-3. `ZooManagementSystem.accdb` veritabanı dosyasının proje çıktı dizininde (`bin\x64\Debug\`) bulunduğundan emin olun.
-4. Platform hedefini **x64** (veya sisteminizdeki Microsoft Access Database Engine sürümüne göre **x86**) seçip `F5` ile başlatın.
