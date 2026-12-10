@@ -8,7 +8,7 @@ Modern **Flat UI** tasarımına ve **katmanlı mimariye** sahip, **C# Windows Fo
 
 **1. Genel Bakış ve Canlı İstatistikler**
 
-<img width="1917" height="1013" alt="image" src="https://github.com/user-attachments/assets/cea3a739-7906-4e35-abc2-391d55be9785" />
+<img width="1912" height="1012" alt="image" src="https://github.com/user-attachments/assets/ec0d7655-f5cd-44a0-89ba-5cda65758b88" />
 
 **2. Hayvan Yönetimi**
 
@@ -20,7 +20,7 @@ Modern **Flat UI** tasarımına ve **katmanlı mimariye** sahip, **C# Windows Fo
 
 ## 🚀 Öne Çıkan Özellikler
 
-* **Canlı İstatistik Dashboard:** Toplam hayvan, aktif eğitmen, planlı gösteri ve gösteri alanı sayılarını anlık özetler; `INNER JOIN` sorgusuyla hayvan–eğitmen eşleşmelerini canlı olarak listeler.
+* **Canlı İstatistik ve BI Dashboard:** Toplam hayvan, aktif eğitmen, planlı gösteri ve gösteri alanı sayılarını anlık özetler; **GDI+ tabanlı dinamik Donut (cinsiyet dağılımı) ve Bar (eğitmen iş yükü) grafikleri** ile `INNER JOIN` destekli hayvan-eğitmen özet tablosunu canlı olarak sunar.
 * **Modüler Yönetim Ekranları (`UserControls`):**
   * **Hayvan Yönetimi:** Canlı arama/filtreleme (Ad, Irk, Kod), `ComboBox` ile sorumlu eğitmen atama ve tam CRUD işlemleri.
   * **Eğitmen Yönetimi:** Eğitmen kayıtları ve çok değerli nitelik (`EGITMEN_TELEFON`) kapsamında tek eğitmene birden fazla iletişim numarası ekleme/silme.
