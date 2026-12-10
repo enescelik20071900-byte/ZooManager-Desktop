@@ -17,13 +17,35 @@ namespace ZooManagementApp
         {
             InitializeComponent();
             AnaPencereyiKur();
+            this.Text = $"Hayvanat Bahçesi Yönetim Sistemi  |  Kullanıcı: {DataAccess.SecurityHelper.AktifKullanici} ({DataAccess.SecurityHelper.AktifRol})";
+
+            if (DataAccess.SecurityHelper.AktifRol == "Personel")
+            {
+                // Sol menüdeki Eğitmen ve Alan butonlarının adına göre kilitleme
+                foreach (Control ctrl in this.Controls)
+                    YetkiUygula(ctrl);
+            }
+        }
+        private void YetkiUygula(Control parent)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                if (c is Button btn && (btn.Text.Contains("Eğitmen") || btn.Text.Contains("Alan")))
+                {
+                    btn.Enabled = false;
+                    btn.Text += " 🔒";
+                    btn.BackColor = Color.FromArgb(30, 41, 59);
+                }
+                if (c.HasChildren)
+                    YetkiUygula(c);
+            }
         }
 
         private void AnaPencereyiKur()
         {
             // Eski form kontrollerini temizleyip modern düzeni kuruyoruz
             this.Controls.Clear();
-            this.Text = "Hayvanat Bahçesi Yönetim Sistemi";
+         
             this.WindowState = FormWindowState.Maximized;
             this.MinimumSize = new Size(1100, 680);
             this.BackColor = Color.FromArgb(241, 245, 249);

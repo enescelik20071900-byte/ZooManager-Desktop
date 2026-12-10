@@ -21,6 +21,188 @@ namespace ZooManagementApp.UserControls
             InitializeComponent();
             ArayuzuOlustur();
             GosterileriListele();
+            PdfButonuEkle();
+        }
+
+        private void PdfButonuEkle()
+        {
+            Button btnPdfBilet = new Button
+            {
+                Text = "PDF Bilet Kes",
+                BackColor = Color.FromArgb(139, 92, 246),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                Size = new Size(125, 32),
+                Cursor = Cursors.Hand
+            };
+            btnPdfBilet.FlatAppearance.BorderSize = 0;
+
+            Button btnSatisRaporu = new Button
+            {
+                Text = "Satış Raporu",
+                BackColor = Color.FromArgb(15, 23, 42),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                Size = new Size(120, 32),
+                Cursor = Cursors.Hand
+            };
+            btnSatisRaporu.FlatAppearance.BorderSize = 0;
+
+            Control hedefPanel = this;
+            Point konumPdf = new Point(this.Width - 335, 34);
+            Point konumRapor = new Point(this.Width - 465, 34);
+            AnchorStyles anchor = AnchorStyles.Top | AnchorStyles.Right;
+
+            foreach (Control p in this.Controls)
+            {
+                foreach (Control c in p.Controls)
+                {
+                    if (c is Button b && b.Text.Contains("Excel"))
+                    {
+                        hedefPanel = p;
+                        konumPdf = new Point(b.Left - 135, b.Top);
+                        konumRapor = new Point(b.Left - 265, b.Top);
+                        btnPdfBilet.Height = b.Height;
+                        btnSatisRaporu.Height = b.Height;
+                        anchor = b.Anchor;
+                        break;
+                    }
+                }
+            }
+
+            btnPdfBilet.Location = konumPdf;
+            btnPdfBilet.Anchor = anchor;
+
+            btnSatisRaporu.Location = konumRapor;
+            btnSatisRaporu.Anchor = anchor;
+
+            btnPdfBilet.Click += (s, e) =>
+            {
+                if (dgvGosteriler == null || dgvGosteriler.CurrentRow == null)
+                {
+                    MessageBox.Show("Lütfen önce tablodan bir gösteri seçin!", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                var row = dgvGosteriler.CurrentRow;
+                string kod = row.Cells[0].Value?.ToString() ?? "G01";
+                string ad = row.Cells[1].Value?.ToString() ?? "Özel Gösteri";
+                string fiyat = row.Cells[2].Value?.ToString() ?? "100";
+
+                string tarih = DateTime.TryParse(row.Cells[3].Value?.ToString(), out DateTime dtTarih)
+                    ? dtTarih.ToString("dd.MM.yyyy")
+                    : (row.Cells[3].Value?.ToString() ?? DateTime.Today.ToString("dd.MM.yyyy"));
+
+                string saat = DateTime.TryParse(row.Cells[4].Value?.ToString(), out DateTime dtSaat)
+                    ? dtSaat.ToString("HH:mm")
+                    : (row.Cells[4].Value?.ToString() ?? "14:00");
+
+                DataAccess.PdfTicketPrinter.BiletPdfOlustur(
+                    kod, ad, tarih, saat, fiyat,
+                    DataAccess.SecurityHelper.AktifKullanici ?? "admin");
+            };
+
+            btnSatisRaporu.Click += (s, e) => SatisRaporuGoster();
+
+            hedefPanel.Controls.Add(btnPdfBilet);
+            hedefPanel.Controls.Add(btnSatisRaporu);
+            btnPdfBilet.BringToFront();
+            btnSatisRaporu.BringToFront();
+        }
+
+        private void SatisRaporuGoster()
+        {
+            DataTable dtLog;
+            try
+            {
+                dtLog = DatabaseHelper.ExecuteQuery(
+                    "SELECT BiletNo AS [Bilet No], GosteriNo AS [Gösteri Kodu], GosteriAdi AS [Gösteri Adı], " +
+                    "Tutar AS [Tutar (₺)], KesenKullanici AS [Düzenleyen], KesimTarihi AS [Kesim Tarihi] " +
+                    "FROM BILET_SATIS_LOG ORDER BY LogID DESC");
+            }
+            catch
+            {
+                MessageBox.Show("Henüz kesilmiş bir bilet kaydı bulunmuyor.", "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            decimal toplamCiro = 0;
+            foreach (DataRow r in dtLog.Rows)
+            {
+                if (decimal.TryParse(r["Tutar (₺)"].ToString(), out decimal tutar))
+                    toplamCiro += tutar;
+            }
+
+            Form frmRapor = new Form
+            {
+                Text = "Bilet Satış Geçmişi & Ciro Raporu (Audit Log)",
+                Size = new Size(860, 480),
+                StartPosition = FormStartPosition.CenterParent,
+                BackColor = Color.FromArgb(241, 245, 249),
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false
+            };
+
+            Panel pnlOzet = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 65,
+                BackColor = Color.FromArgb(15, 23, 42),
+                Padding = new Padding(20, 0, 20, 0)
+            };
+
+            Label lblOzet = new Label
+            {
+                Text = $"Toplam Kesilen Bilet: {dtLog.Rows.Count} Adet    |    Toplam Bilet Cirosu: {toplamCiro:N2} ₺",
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 11.5f, FontStyle.Bold),
+                Dock = DockStyle.Left,
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoSize = true
+            };
+
+            Button btnCsv = new Button
+            {
+                Text = "Raporu CSV Aktar",
+                BackColor = Color.FromArgb(16, 185, 129),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                Size = new Size(140, 32),
+                Location = new Point(685, 16),
+                Cursor = Cursors.Hand
+            };
+            btnCsv.FlatAppearance.BorderSize = 0;
+
+            DataGridView dgvRapor = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                DataSource = dtLog,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                RowHeadersVisible = false,
+                AllowUserToAddRows = false,
+                ReadOnly = true,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                EnableHeadersVisualStyles = false
+            };
+            dgvRapor.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(30, 41, 59);
+            dgvRapor.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dgvRapor.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            dgvRapor.ColumnHeadersHeight = 34;
+            dgvRapor.DefaultCellStyle.Font = new Font("Segoe UI", 9.5f);
+            dgvRapor.RowTemplate.Height = 28;
+
+            btnCsv.Click += (s, e) => DataAccess.CsvExporter.DataGridViewToCsv(dgvRapor, "Bilet_Satis_Ciro_Raporu");
+
+            pnlOzet.Controls.Add(lblOzet);
+            pnlOzet.Controls.Add(btnCsv);
+            frmRapor.Controls.Add(dgvRapor);
+            frmRapor.Controls.Add(pnlOzet);
+            frmRapor.ShowDialog();
         }
 
         private void ArayuzuOlustur()

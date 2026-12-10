@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Data;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using ZooManagementApp.DataAccess;
 
@@ -8,183 +9,282 @@ namespace ZooManagementApp.UserControls
 {
     public partial class UcDashboard : UserControl
     {
-        private Label lblHayvanSayisi;
-        private Label lblEgitmenSayisi;
-        private Label lblGosteriSayisi;
-        private Label lblAlanSayisi;
+        private Label lblHayvanSayisi, lblEgitmenSayisi, lblGosteriSayisi, lblAlanSayisi;
         private DataGridView dgvOzet;
+        private Panel pnlCinsiyetChart, pnlEgitmenChart;
+        private DataTable dtCinsiyet, dtEgitmenYuk;
 
         public UcDashboard()
         {
             InitializeComponent();
-            ArayuzuOlustur();
+            TasarimiOlustur();
             VerileriYukle();
         }
 
-        private void ArayuzuOlustur()
+        private void TasarimiOlustur()
         {
             this.BackColor = Color.FromArgb(241, 245, 249);
-            this.Padding = new Padding(10);
+            this.Dock = DockStyle.Fill;
+            this.Padding = new Padding(25);
+            this.AutoScroll = true;
 
-            // Üst 4 İstatistik Kartı
-            TableLayoutPanel kartPaneli = new TableLayoutPanel
+            // 1. Üst İstatistik Kartları (4 Adet)
+            FlowLayoutPanel flpKartlar = new FlowLayoutPanel
             {
-                Dock = DockStyle.Top,
-                Height = 135,
-                ColumnCount = 4,
-                RowCount = 1,
-                Margin = new Padding(0, 0, 0, 20)
+                Location = new Point(25, 20),
+                Size = new Size(1050, 110),
+                WrapContents = false,
+                BackColor = Color.Transparent
             };
-            for (int i = 0; i < 4; i++)
-                kartPaneli.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
 
-            kartPaneli.Controls.Add(KartOlustur("TOPLAM HAYVAN", Color.FromArgb(16, 185, 129), out lblHayvanSayisi), 0, 0);
-            kartPaneli.Controls.Add(KartOlustur("AKTİF EĞİTMEN", Color.FromArgb(59, 130, 246), out lblEgitmenSayisi), 1, 0);
-            kartPaneli.Controls.Add(KartOlustur("PLANLI GÖSTERİ", Color.FromArgb(245, 158, 11), out lblGosteriSayisi), 2, 0);
-            kartPaneli.Controls.Add(KartOlustur("GÖSTERİ ALANI", Color.FromArgb(139, 92, 246), out lblAlanSayisi), 3, 0);
+            flpKartlar.Controls.Add(KartOlustur("TOPLAM HAYVAN", Color.FromArgb(16, 185, 129), out lblHayvanSayisi));
+            flpKartlar.Controls.Add(KartOlustur("AKTİF EĞİTMEN", Color.FromArgb(59, 130, 246), out lblEgitmenSayisi));
+            flpKartlar.Controls.Add(KartOlustur("PLANLI GÖSTERİ", Color.FromArgb(245, 158, 11), out lblGosteriSayisi));
+            flpKartlar.Controls.Add(KartOlustur("GÖSTERİ ALANI", Color.FromArgb(139, 92, 246), out lblAlanSayisi));
+            this.Controls.Add(flpKartlar);
 
-            // Alt Kısım: Özet Tablo Kartı
-            Panel tabloKarti = new Panel
+            // 2. Orta Alan: Canlı GDI+ Grafikler
+            pnlCinsiyetChart = new Panel
             {
-                Dock = DockStyle.Fill,
+                Location = new Point(25, 145),
+                Size = new Size(510, 230),
+                BackColor = Color.White
+            };
+            pnlCinsiyetChart.Paint += PnlCinsiyetChart_Paint;
+            this.Controls.Add(pnlCinsiyetChart);
+
+            pnlEgitmenChart = new Panel
+            {
+                Location = new Point(550, 145),
+                Size = new Size(510, 230),
+                BackColor = Color.White
+            };
+            pnlEgitmenChart.Paint += PnlEgitmenChart_Paint;
+            this.Controls.Add(pnlEgitmenChart);
+
+            // 3. Alt Alan: Canlı Özet Tablosu ve Excel Butonu
+            Panel pnlAlt = new Panel
+            {
+                Location = new Point(25, 390),
+                Size = new Size(1035, 300),
                 BackColor = Color.White,
-                Padding = new Padding(20)
-            };
-
-            Panel tabloUstBar = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 40
+                Padding = new Padding(15)
             };
 
             Label lblTabloBaslik = new Label
             {
                 Text = "Hayvanlar ve Sorumlu Eğitmenleri (Canlı Özet)",
-                Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 11, FontStyle.Bold),
                 ForeColor = Color.FromArgb(30, 41, 59),
-                Dock = DockStyle.Left,
-                Width = 450,
-                TextAlign = ContentAlignment.MiddleLeft
+                Location = new Point(15, 15),
+                AutoSize = true
             };
+            pnlAlt.Controls.Add(lblTabloBaslik);
 
             Button btnExcel = new Button
             {
                 Text = "Excel (CSV) Aktar",
-                Dock = DockStyle.Right,
-                Width = 155,
                 BackColor = Color.FromArgb(16, 185, 129),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                Size = new Size(140, 32),
+                Location = new Point(880, 10),
                 Cursor = Cursors.Hand
             };
             btnExcel.FlatAppearance.BorderSize = 0;
             btnExcel.Click += (s, e) => CsvExporter.DataGridViewToCsv(dgvOzet, "Hayvan_Egitmen_Ozet");
-
-            tabloUstBar.Controls.Add(lblTabloBaslik);
-            tabloUstBar.Controls.Add(btnExcel);
-
-            Panel tabloBosluk = new Panel { Dock = DockStyle.Top, Height = 10 };
+            pnlAlt.Controls.Add(btnExcel);
 
             dgvOzet = new DataGridView
             {
-                Dock = DockStyle.Fill,
+                Location = new Point(15, 52),
+                Size = new Size(1005, 230),
                 BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.None,
-                ReadOnly = true,
-                AllowUserToAddRows = false,
-                AllowUserToDeleteRows = false,
                 RowHeadersVisible = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                AllowUserToAddRows = false,
+                ReadOnly = true,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 EnableHeadersVisualStyles = false
             };
-
-            dgvOzet.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(30, 41, 59);
+            dgvOzet.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(15, 23, 42);
             dgvOzet.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-            dgvOzet.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            dgvOzet.ColumnHeadersHeight = 38;
+            dgvOzet.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            dgvOzet.ColumnHeadersHeight = 34;
+            dgvOzet.DefaultCellStyle.Font = new Font("Segoe UI", 9.5f);
+            dgvOzet.RowTemplate.Height = 28;
+            pnlAlt.Controls.Add(dgvOzet);
 
-            dgvOzet.DefaultCellStyle.Font = new Font("Segoe UI", 10F);
-            dgvOzet.DefaultCellStyle.ForeColor = Color.FromArgb(51, 65, 85);
-            dgvOzet.DefaultCellStyle.SelectionBackColor = Color.FromArgb(209, 250, 229);
-            dgvOzet.DefaultCellStyle.SelectionForeColor = Color.FromArgb(6, 78, 59);
-            dgvOzet.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 252);
-            dgvOzet.RowTemplate.Height = 34;
-
-            tabloKarti.Controls.Add(dgvOzet);
-            tabloKarti.Controls.Add(tabloBosluk);
-            tabloKarti.Controls.Add(tabloUstBar);
-
-            Panel bosluk = new Panel { Dock = DockStyle.Top, Height = 20 };
-
-            this.Controls.Add(tabloKarti);
-            this.Controls.Add(bosluk);
-            this.Controls.Add(kartPaneli);
+            this.Controls.Add(pnlAlt);
         }
 
-        private Panel KartOlustur(string baslik, Color seritRengi, out Label degerLabel)
+        private Panel KartOlustur(string baslik, Color seritRengi, out Label lblDeger)
         {
             Panel kart = new Panel
             {
-                Dock = DockStyle.Fill,
+                Size = new Size(248, 95),
                 BackColor = Color.White,
-                Margin = new Padding(6),
-                Padding = new Padding(16)
+                Margin = new Padding(0, 0, 15, 0)
             };
 
             Panel ustSerit = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 5,
+                Height = 4,
                 BackColor = seritRengi
             };
+            kart.Controls.Add(ustSerit);
 
             Label lblBaslik = new Label
             {
                 Text = baslik,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(100, 116, 139),
-                Dock = DockStyle.Top,
-                Height = 28,
-                TextAlign = ContentAlignment.BottomLeft
+                Location = new Point(16, 16),
+                AutoSize = true
             };
+            kart.Controls.Add(lblBaslik);
 
-            degerLabel = new Label
+            lblDeger = new Label
             {
                 Text = "0",
-                Font = new Font("Segoe UI", 24F, FontStyle.Bold),
+                Font = new Font("Segoe UI", 22, FontStyle.Bold),
                 ForeColor = Color.FromArgb(15, 23, 42),
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft
+                Location = new Point(14, 42),
+                AutoSize = true
             };
+            kart.Controls.Add(lblDeger);
 
-            kart.Controls.Add(degerLabel);
-            kart.Controls.Add(lblBaslik);
-            kart.Controls.Add(ustSerit);
             return kart;
         }
 
-        private void VerileriYukle()
+        public void VerileriYukle()
         {
             try
             {
-                lblHayvanSayisi.Text = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM HAYVAN").ToString();
-                lblEgitmenSayisi.Text = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM EGITMEN").ToString();
-                lblGosteriSayisi.Text = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM GOSTERI").ToString();
-                lblAlanSayisi.Text = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM GOSTERI_ALANI").ToString();
+                lblHayvanSayisi.Text = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM HAYVAN")?.ToString() ?? "0";
+                lblEgitmenSayisi.Text = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM EGITMEN")?.ToString() ?? "0";
+                lblGosteriSayisi.Text = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM GOSTERI")?.ToString() ?? "0";
+                lblAlanSayisi.Text = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM GOSTERI_ALANI")?.ToString() ?? "0";
 
-                string sql = @"SELECT H.HayvanKod AS [Kod], H.Ad AS [Hayvan Adı], H.Irk AS [Irk], 
-                                      H.Cinsiyet AS [Cinsiyet], H.Yas AS [Yaş], E.Ad AS [Sorumlu Eğitmen]
-                               FROM HAYVAN H 
-                               INNER JOIN EGITMEN E ON H.KimlikNo = E.KimlikNo 
-                               ORDER BY H.HayvanKod ASC";
-                dgvOzet.DataSource = DatabaseHelper.ExecuteQuery(sql);
+                // Grafik 1 Verisi: Cinsiyet Dağılımı
+                dtCinsiyet = DatabaseHelper.ExecuteQuery("SELECT Cinsiyet, COUNT(*) AS Sayi FROM HAYVAN GROUP BY Cinsiyet");
+
+                // Grafik 2 Verisi: Eğitmen Başına Hayvan Sayısı
+                dtEgitmenYuk = DatabaseHelper.ExecuteQuery(
+      "SELECT E.Ad, COUNT(H.HayvanKod) AS HayvanSayisi " +
+      "FROM EGITMEN E LEFT JOIN HAYVAN H ON E.KimlikNo = H.KimlikNo " +
+      "GROUP BY E.Ad");
+
+                // Alt Tablo Verisi
+                string ozetQuery = @"SELECT H.HayvanKod AS [Kod], H.Ad AS [Hayvan Adı], H.Irk AS [Irk], 
+                            H.Cinsiyet, H.Yas AS [Yaş], E.Ad AS [Sorumlu Eğitmen]
+                     FROM HAYVAN H 
+                     INNER JOIN EGITMEN E ON H.KimlikNo = E.KimlikNo
+                     ORDER BY H.HayvanKod";
+                dgvOzet.DataSource = DatabaseHelper.ExecuteQuery(ozetQuery);
+
+                pnlCinsiyetChart.Invalidate();
+                pnlEgitmenChart.Invalidate();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Dashboard verileri yüklenirken hata oluştu: " + ex.Message,
-                    "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Dashboard yüklenirken hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // SOL GRAFİK: Cinsiyet Dağılımı (Donut Chart)
+        private void PnlCinsiyetChart_Paint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            g.DrawString("Hayvan Cinsiyet Dağılımı", new Font("Segoe UI", 10.5f, FontStyle.Bold),
+                new SolidBrush(Color.FromArgb(30, 41, 59)), 16, 14);
+
+            if (dtCinsiyet == null || dtCinsiyet.Rows.Count == 0) return;
+
+            int toplam = 0;
+            foreach (DataRow row in dtCinsiyet.Rows)
+                toplam += Convert.ToInt32(row["Sayi"]);
+
+            if (toplam == 0) return;
+
+            Color[] renkler = { Color.FromArgb(16, 185, 129), Color.FromArgb(59, 130, 246), Color.FromArgb(245, 158, 11) };
+            Rectangle rect = new Rectangle(35, 52, 145, 145);
+            float baslangicAci = -90f;
+
+            for (int i = 0; i < dtCinsiyet.Rows.Count; i++)
+            {
+                string etiket = dtCinsiyet.Rows[i]["Cinsiyet"].ToString();
+                int sayi = Convert.ToInt32(dtCinsiyet.Rows[i]["Sayi"]);
+                float taramaAci = (sayi / (float)toplam) * 360f;
+                Color c = renkler[i % renkler.Length];
+
+                using (SolidBrush br = new SolidBrush(c))
+                    g.FillPie(br, rect, baslangicAci, taramaAci);
+
+                // Sağ tarafa Legend (Açıklama) çiz
+                int ly = 70 + (i * 34);
+                using (SolidBrush br = new SolidBrush(c))
+                    g.FillEllipse(br, 215, ly + 3, 12, 12);
+
+                double yuzde = Math.Round((sayi / (double)toplam) * 100, 1);
+                g.DrawString($"{etiket}: {sayi} (%{yuzde})", new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                    new SolidBrush(Color.FromArgb(51, 65, 85)), 235, ly);
+
+                baslangicAci += taramaAci;
+            }
+
+            // Ortadaki beyaz boşluk (Donut efekti)
+            g.FillEllipse(Brushes.White, 68, 85, 79, 79);
+            StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString($"Toplam\n{toplam}", new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                new SolidBrush(Color.FromArgb(15, 23, 42)), new RectangleF(68, 85, 79, 79), sf);
+        }
+
+        // SAĞ GRAFİK: Eğitmen İş Yükü (Yatay Bar Chart)
+        private void PnlEgitmenChart_Paint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            g.DrawString("Eğitmen Başına Sorumlu Hayvan Sayısı", new Font("Segoe UI", 10.5f, FontStyle.Bold),
+                new SolidBrush(Color.FromArgb(30, 41, 59)), 16, 14);
+
+            if (dtEgitmenYuk == null || dtEgitmenYuk.Rows.Count == 0) return;
+
+            int maxDeger = 1;
+            foreach (DataRow row in dtEgitmenYuk.Rows)
+            {
+                int val = Convert.ToInt32(row["HayvanSayisi"]);
+                if (val > maxDeger) maxDeger = val;
+            }
+
+            int y = 55;
+            int maxBarGenislik = 280;
+            Font fontAd = new Font("Segoe UI", 9f, FontStyle.Bold);
+            Font fontSayi = new Font("Segoe UI", 9f, FontStyle.Bold);
+
+            foreach (DataRow row in dtEgitmenYuk.Rows)
+            {
+                string ad = row["Ad"].ToString();
+                int sayi = Convert.ToInt32(row["HayvanSayisi"]);
+                int barGenislik = sayi == 0 ? 6 : (int)((sayi / (float)maxDeger) * maxBarGenislik);
+
+                g.DrawString(ad, fontAd, new SolidBrush(Color.FromArgb(51, 65, 85)), 18, y + 2);
+
+                // Arka plan gri iz
+                g.FillRectangle(new SolidBrush(Color.FromArgb(241, 245, 249)), 145, y, maxBarGenislik, 20);
+                // Değer çubuğu
+                g.FillRectangle(new SolidBrush(Color.FromArgb(59, 130, 246)), 145, y, barGenislik, 20);
+
+                g.DrawString(sayi.ToString(), fontSayi, new SolidBrush(Color.FromArgb(15, 23, 42)), 145 + barGenislik + 8, y + 2);
+
+                y += 36;
+                if (y > 200) break;
             }
         }
     }

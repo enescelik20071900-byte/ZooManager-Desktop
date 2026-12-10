@@ -66,6 +66,8 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="DataAccess\PdfTicketPrinter.cs" />
+    <Compile Include="DataAccess\SecurityHelper.cs" />
     <Compile Include="DataAccess\CsvExporter.cs" />
     <Compile Include="DataAccess\DatabaseHelper.cs" />
     <Compile Include="Form1.cs">
@@ -73,6 +75,12 @@
     </Compile>
     <Compile Include="Form1.Designer.cs">
       <DependentUpon>Form1.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmLogin.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmLogin.Designer.cs">
+      <DependentUpon>FrmLogin.cs</DependentUpon>
     </Compile>
     <Compile Include="Models\Eğitmen.cs" />
     <Compile Include="Models\Hayvan.cs" />
