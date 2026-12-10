@@ -20,14 +20,21 @@ Modern **Flat UI** tasarımına ve **katmanlı mimariye** sahip, **C# Windows Fo
 
 ## 🚀 Öne Çıkan Özellikler
 
-* **Canlı İstatistik ve BI Dashboard:** Toplam hayvan, aktif eğitmen, planlı gösteri ve gösteri alanı sayılarını anlık özetler; **GDI+ tabanlı dinamik Donut (cinsiyet dağılımı) ve Bar (eğitmen iş yükü) grafikleri** ile `INNER JOIN` destekli hayvan-eğitmen özet tablosunu canlı olarak sunar.
+ * **Canlı İstatistik ve BI Dashboard:** Toplam hayvan, aktif eğitmen, planlı gösteri ve gösteri alanı sayılarını anlık özetler; **GDI+ tabanlı dinamik Donut (cinsiyet dağılımı) ve Bar (eğitmen iş yükü) grafikleri** ile `INNER JOIN` destekli hayvan-eğitmen özet tablosunu canlı olarak sunar.
+   
+* **SHA-256 Kimlik Doğrulama ve Rol Tabanlı Yetkilendirme:** Kullanıcı parolalarını geri döndürülemez `SHA-256` özetleriyle saklar; `Admin` ve `Personel` rollerine göre menü erişimlerini dinamik olarak kısıtlar.
+  
+* **PDF Gösteri Bileti ve Satış Denetim Kaydı (Audit Log):** Seçili gösteriler için QR/doğrulama desenli ve benzersiz numaralı resmi PDF bilet üretir; kesilen her bileti `BILET_SATIS_LOG` tablosuna kaydederek anlık ciro raporu ve CSV çıktısı sağlar.
+  
 * **Modüler Yönetim Ekranları (`UserControls`):**
   * **Hayvan Yönetimi:** Canlı arama/filtreleme (Ad, Irk, Kod), `ComboBox` ile sorumlu eğitmen atama ve tam CRUD işlemleri.
   * **Eğitmen Yönetimi:** Eğitmen kayıtları ve çok değerli nitelik (`EGITMEN_TELEFON`) kapsamında tek eğitmene birden fazla iletişim numarası ekleme/silme.
   * **Gösteri Yönetimi:** Tarih (`DateTimePicker`), saat (`HH:mm`), bilet fiyatı ve gösteri programı yönetimi.
   * **Gösteri Alanları:** Salon adresleri ve oturma kapasitesi yönetimi.
   * **Gösteri Planlama (M:N İlişkiler):** `HAYVAN_GOSTERI`, `EGITMEN_GOSTERI` ve `GOSTERI_ALAN` ara tablolarını `INNER JOIN` ile kod yerine gerçek isimlerle eşleştirme.
+    
 * **Excel (CSV) Rapor Dışa Aktarma:** Tüm modüllerdeki tabloları Türkçe karakter uyumlu (`UTF-8 BOM`) formatta tek tıkla `.csv` olarak dışa aktarma ve doğrudan Excel'de açma.
+  
 * **Güvenli Veri Erişimi:** SQL Injection koruması için parametreli `OleDbCommand` sorguları (`DatabaseHelper`).
 
 ---
